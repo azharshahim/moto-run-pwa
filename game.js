@@ -43,11 +43,14 @@ const OBS = {
 /* ---------- Sauvegarde ---------- */
 const KEY = 'motorun.v2';
 const DEF = { coins: 0, best: { easy: 0, normal: 0, hard: 0 }, bike: 0, bikes: [0], tracks: ['jungle'], track: 'jungle', diff: 'normal', muted: false };
+const TEST_UNLOCK_ALL = true; // TODO : remettre false après les tests pour réactiver les achats
 let save = loadSave();
 function loadSave() {
   let s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
   const d = JSON.parse(JSON.stringify(DEF));
-  return Object.assign(d, s, { best: Object.assign(d.best, s.best || {}) });
+  const o = Object.assign(d, s, { best: Object.assign(d.best, s.best || {}) });
+  if (TEST_UNLOCK_ALL) { o.bikes = BIKES.map((_, i) => i); o.tracks = Object.keys(TRACKS); }
+  return o;
 }
 function store() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
 
@@ -218,6 +221,7 @@ const decoGap = () => save.track === 'desert' ? rnd(1.6, 2.4) : save.track === '
 const rockShape = () => Array.from({ length: 7 }, (_, j) => [j, rnd(.65, 1)]);
 function spawnDeco(z) {
   const t = save.track;
+  for (let i = 0; i < 3; i++) S.ents.push({ k: 'tuft', x: (Math.random() < .5 ? -1 : 1) * rnd(.95, 3), z: z + rnd(-1, 1), h: rnd(.08, .16), col: t === 'jungle' ? '#1f6a2e' : t === 'city' ? '#4d8a3e' : t === 'coast' ? '#8a9a52' : '#9c8a4a' });
   for (const side of [-1, 1]) {
     if (Math.random() < .12) continue;
     const r = Math.random(), z2 = z + rnd(-.4, .4);
@@ -229,11 +233,11 @@ function spawnDeco(z) {
       else if (r < .86) S.ents.push({ k: 'cliff', x: side * rnd(1.5, 2.2), z: z2, w: rnd(1, 1.6), h: rnd(1.4, 2.4), d: rnd(1.2, 1.8), col: pick(['#6f7a62', '#7a8268', '#657357']) });
       else S.ents.push({ k: 'totem', x: side * rnd(1.0, 1.5), z: z2, w: .2, h: rnd(.6, 1.1), d: .2, col: '#8c8a79' });
     } else if (t === 'city') {
-      if (r < .5) {
+      if (r < .36) {
         const w = rnd(.6, 1.2), h = rnd(1.0, 3.2), cols = Math.max(2, Math.floor(w * 6)), rows = Math.max(3, Math.floor(h * 7)), win = [];
         for (let i = 0; i < cols * rows; i++) win.push(Math.random() < .5 ? 1 : 2);
         S.ents.push({ k: 'building', x: side * (1.1 + w / 2 + rnd(0, .9)), z: z2, w, h, d: rnd(.6, 1.1), col: pick(['#6d93b4', '#86aaca', '#587f9f', '#9bb9d2', '#b8a58f']), win, cols, rows });
-      } else if (r < .8) S.ents.push({ k: 'tree', x: side * rnd(1.0, 2.0), z: z2, h: rnd(.7, 1.2) });
+      } else if (r < .86) S.ents.push({ k: 'tree', x: side * rnd(.98, 1.7), z: z2, h: rnd(.7, 1.2) });
       else S.ents.push({ k: 'billboard', x: side * rnd(1.0, 1.3), z: z2, h: rnd(.9, 1.3), col: pick(['#e8453c', '#2a7de1', '#f2b81c', '#35b36a']) });
     } else if (t === 'coast') {
       if (side < 0) {
@@ -248,9 +252,11 @@ function spawnDeco(z) {
         else S.ents.push({ k: 'rock', x: rnd(.95, 1.5), z: z2, w: rnd(.25, .5), h: rnd(.2, .35), d: 0, col: '#b98f60', shape: rockShape() });
       }
     } else {
-      if (r < .52) { const w = rnd(1, 1.9); S.ents.push({ k: 'wall', x: side * (.98 + w / 2 + rnd(0, .12)), z: z2, w, h: rnd(1.1, 2.8), d: rnd(1.4, 2.2), col: pick(['#b5602f', '#a45427', '#c06c36', '#b0683a']) }); }
-      else if (r < .64) { const w = rnd(1.2, 2.2); S.ents.push({ k: 'wall', x: side * (2.4 + w / 2 + rnd(0, .6)), z: z2, w, h: rnd(2.6, 4.2), d: rnd(1.6, 2.4), col: pick(['#c5733e', '#b8683a']) }); }
-      else if (r < .78) S.ents.push({ k: 'cactus', x: side * rnd(.96, 1.8), z: z2, h: rnd(.35, .7) });
+      if (r < .36) { const w = rnd(1, 1.9); S.ents.push({ k: 'wall', x: side * (.98 + w / 2 + rnd(0, .12)), z: z2, w, h: rnd(1.1, 2.8), d: rnd(1.4, 2.2), col: pick(['#b5602f', '#a45427', '#c06c36', '#b0683a']) }); }
+      else if (r < .46) { const w = rnd(1.2, 2.2); S.ents.push({ k: 'wall', x: side * (2.4 + w / 2 + rnd(0, .6)), z: z2, w, h: rnd(2.6, 4.2), d: rnd(1.6, 2.4), col: pick(['#c5733e', '#b8683a']) }); }
+      else if (r < .66) S.ents.push({ k: 'bush', x: side * rnd(.95, 1.7), z: z2, h: rnd(.25, .5) });
+      else if (r < .76) S.ents.push({ k: 'deadtree', x: side * rnd(1.0, 1.9), z: z2, h: rnd(.6, 1.1) });
+      else if (r < .84) S.ents.push({ k: 'cactus', x: side * rnd(.96, 1.8), z: z2, h: rnd(.35, .7) });
       else if (r < .9) S.ents.push({ k: 'rock', x: side * rnd(.95, 1.7), z: z2, w: rnd(.25, .6), h: rnd(.2, .42), d: 0, col: pick(['#9a7352', '#a97f5a']), shape: rockShape() });
       else S.ents.push({ k: 'bush', x: side * rnd(.95, 1.5), z: z2, h: rnd(.18, .3) });
     }
@@ -259,9 +265,9 @@ function spawnDeco(z) {
 function spawnPost(z) {
   const t = save.track;
   for (const side of [-1, 1]) {
-    if (t === 'jungle') S.ents.push({ k: 'post', x: side * .82, z, w: .09, h: .26, d: .09, col: '#8c8a79' });
+    if (t === 'jungle') { S.ents.push({ k: 'rail', x: side * .84, z, w: .07, h: .16, d: 2.4, col: '#928d77' }); S.ents.push({ k: 'post', x: side * .84, z, w: .12, h: .28, d: .12, col: '#a39d85' }); }
     else if (t === 'city') {
-      S.ents.push({ k: 'rail', x: side * .82, z, w: .03, h: .09, d: 3.2, col: '#8a8f9c' });
+      S.ents.push({ k: 'rail', x: side * .84, z, w: .08, h: .17, d: 3.4, col: '#cbc5b5' });
       if (((S.lampN = (S.lampN || 0) + 1) % 3) === 0) S.ents.push({ k: 'lamp', x: side * .9, z, h: .8 });
     } else if (t === 'coast') {
       if (side < 0) { S.ents.push({ k: 'rail', x: -.9, z, w: .03, h: .12, d: 3.3, col: '#b7bcc4' }); S.ents.push({ k: 'post', x: -.9, z, w: .05, h: .15, d: .05, col: '#8d939c' }); }
@@ -403,6 +409,7 @@ function drawRoad(T) {
     if (alt) { ctx.fillStyle = T.ground; const yb = PY(b), ya = PY(a); ctx.fillRect(-20, yb, W + 40, ya - yb + .6); }
     quad(a, b, -RW, RW, alt ? T.road : T.roadB);
     quad(a, b, -RW - .1, -RW, alt ? T.rumbleA : T.rumbleB); quad(a, b, RW, RW + .1, alt ? T.rumbleA : T.rumbleB);
+    { const hs = ((k * 73856093) >>> 0) % 97; if (hs < 42) { const w = .35 + (hs % 5) * .2; quad(a, b, hs & 1 ? RW - w : -RW, hs & 1 ? RW : -RW + w, 'rgba(15,25,15,.17)'); } }
     if (alt) { quad(a, b, -.262, -.238, T.line); quad(a, b, .238, .262, T.line); }
     if (T === TRACKS.coast) {
       quad(a, b, -60, -1.45, alt ? '#2fb3c8' : '#27a5bd');
@@ -476,6 +483,15 @@ function drawEnt(e, T) {
       ctx.strokeStyle = '#6b4a2a'; ctx.lineWidth = Math.max(1.5, .06 * s); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx + e.lean * s * .1, by - hg * .6, tx, ty); ctx.stroke();
       for (let i = 0; i < 7; i++) { ctx.save(); ctx.translate(tx, ty); ctx.rotate(i / 7 * 6.283 + e.rot); ctx.fillStyle = i % 2 ? '#2f9d4c' : '#238a3d'; ctx.beginPath(); ctx.ellipse(.25 * s, 0, .3 * s, .06 * s, 0, 0, 7); ctx.fill(); ctx.restore(); }
       break;
+    }
+    case 'tuft': {
+      const bx = PX(e.x, e.z), by = PY(e.z), hg = e.h * s; ctx.strokeStyle = e.col; ctx.lineWidth = Math.max(1, .012 * s); ctx.beginPath();
+      for (let i = -2; i <= 2; i++) { ctx.moveTo(bx + i * hg * .12, by); ctx.lineTo(bx + i * hg * .3, by - hg * (1 - Math.abs(i) * .15)); } ctx.stroke(); break;
+    }
+    case 'deadtree': {
+      const bx = PX(e.x, e.z), by = PY(e.z), hg = e.h * s; ctx.strokeStyle = '#5b4733'; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.5, .035 * s);
+      ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx, by - hg * .55); ctx.moveTo(bx, by - hg * .3); ctx.lineTo(bx - hg * .3, by - hg * .65); ctx.moveTo(bx, by - hg * .45); ctx.lineTo(bx + hg * .32, by - hg * .8); ctx.moveTo(bx, by - hg * .55); ctx.lineTo(bx - hg * .12, by - hg); ctx.stroke();
+      ctx.lineWidth = Math.max(1, .016 * s); ctx.beginPath(); ctx.moveTo(bx - hg * .3, by - hg * .65); ctx.lineTo(bx - hg * .45, by - hg * .8); ctx.moveTo(bx + hg * .32, by - hg * .8); ctx.lineTo(bx + hg * .5, by - hg * .9); ctx.stroke(); break;
     }
     case 'totem': case 'post': { box(e.x, e.w, e.h, e.z, e.d, e.col); break; }
     case 'rail': { box(e.x, e.w, e.h, e.z, e.d, e.col); break; }
