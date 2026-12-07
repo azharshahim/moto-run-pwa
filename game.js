@@ -24,8 +24,12 @@ const BIKES = [
 const TRACKS = {
   jungle: { name: 'Forêt tropicale',   price: 0,    skyTop: '#4fb0e5', skyBot: '#dff3cf', ground: '#33803c', groundB: '#2c7335', road: '#b99565', roadB: '#ac895b', rumbleA: '#9a9a8c', rumbleB: '#77786d', line: '#8f6f45', fog: '#d3eecf', slab: true, obs: ['crate', 'crate', 'barrier', 'rock', 'truck'] },
   city:   { name: 'Ville',             price: 500,  skyTop: '#5aa9ea', skyBot: '#e1f0ff', ground: '#6a6e74', groundB: '#61656b', road: '#4b4f56', roadB: '#44484f', rumbleA: '#e9e9e9', rumbleB: '#a9adb4', line: '#f2f2f2', fog: '#d4e6f7', obs: ['car', 'car', 'truck', 'bus', 'barrier', 'cone'] },
-  desert: { name: 'Canyon désertique', price: 1000, skyTop: '#69aee6', skyBot: '#f8ead2', ground: '#d9a763', groundB: '#cf9c58', road: '#7d7c7a', roadB: '#757471', rumbleA: '#f4f4f4', rumbleB: '#d0d0d0', line: '#f4f4f4', fog: '#f4e5c8', obs: ['rock', 'crate', 'barrier', 'rock'] }
+  desert: { name: 'Canyon désertique', price: 1000, skyTop: '#69aee6', skyBot: '#f8ead2', ground: '#d9a763', groundB: '#cf9c58', road: '#7d7c7a', roadB: '#757471', rumbleA: '#f4f4f4', rumbleB: '#d0d0d0', line: '#f4f4f4', fog: '#f4e5c8', obs: ['rock', 'crate', 'barrier', 'rock'] },
+  coast:  { name: 'Route côtière',     price: 1500, skyTop: '#5db4f0', skyBot: '#e8f4fb', ground: '#e2c993', groundB: '#d8bf89', road: '#74767b', roadB: '#6c6e74', rumbleA: '#f5f5f5', rumbleB: '#d2d4d8', line: '#f4f4f4', fog: '#e4f1f7', obs: ['car', 'car', 'truck', 'barrier', 'rock', 'cone'] }
 };
+const PHOTO = { jungle: .41, city: .345, desert: .375, coast: .355 }; // part de la photo (haut) qui sert de fond
+const photos = {};
+for (const id in PHOTO) { const im = new Image(); im.onload = () => { photos[id] = im; if (save.track === id) buildBG(); }; im.src = `assets/bg-${id}.jpg`; }
 const OBS = {
   crate:   { w: .34, h: .34, d: .34 },
   barrier: { w: .46, h: .24, d: .10 },
@@ -93,6 +97,16 @@ function buildBG() {
     g.lineTo(bgW, hh); g.closePath(); g.fill();
   };
   const glow = (x, y, r, c0) => { const q = g.createRadialGradient(x, y, 2, x, y, r); q.addColorStop(0, c0); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, bgW, hh); };
+  const ph = photos[save.track];
+  if (ph) {
+    const sh = ph.width * hh / bgW, sy = Math.max(0, ph.height - sh);
+    g.drawImage(ph, 0, sy, ph.width, Math.min(sh, ph.height), 0, 0, bgW, hh * Math.min(1, ph.height / sh));
+    // fondu haut (se raccorde au ciel) et bas (se raccorde au sol)
+    g.globalCompositeOperation = 'destination-out';
+    const ft = g.createLinearGradient(0, 0, 0, hh * .3); ft.addColorStop(0, 'rgba(0,0,0,1)'); ft.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = ft; g.fillRect(0, 0, bgW, hh * .3);
+    g.globalCompositeOperation = 'source-over';
+    return;
+  }
   if (save.track === 'jungle') {
     glow(bgW * .5, hh * .25, hh * .9, 'rgba(255,250,200,.9)');
     ridge('#6fbf9b', hh * .62, hh * .30, 34); ridge('#3f9a72', hh * .78, hh * .26, 26);
@@ -181,7 +195,7 @@ const Sfx = {
   buy() { this.tone(523, .09, 'triangle', .14); setTimeout(() => this.tone(784, .09, 'triangle', .14), 80); setTimeout(() => this.tone(1046, .2, 'triangle', .14), 160); },
   music() {
     if (!this.ctx || save.muted || mode !== 'play' || !S || S.dead) return;
-    const pat = [0, 0, 7, 0, 5, 0, 10, 7], n = pat[this.step++ % pat.length], root = save.track === 'city' ? 49 : save.track === 'desert' ? 55 : 46;
+    const pat = [0, 0, 7, 0, 5, 0, 10, 7], n = pat[this.step++ % pat.length], root = save.track === 'city' ? 49 : save.track === 'desert' ? 55 : save.track === 'coast' ? 52 : 46;
     this.tone(root * Math.pow(2, n / 12), .13, 'triangle', .1 * (S.boostK > .5 ? 1.4 : 1));
   }
 };
@@ -198,9 +212,9 @@ function newRun(idle) {
   for (let z = 3; z < ZF; z += decoGap()) spawnDeco(z);
   const gp = postGap(); for (let z = 2; z < ZF; z += gp) spawnPost(z);
 }
-const postGap = () => save.track === 'jungle' ? 2.4 : save.track === 'city' ? 3.4 : 5;
+const postGap = () => save.track === 'jungle' ? 2.4 : save.track === 'city' ? 3.4 : save.track === 'coast' ? 3.2 : 5;
 
-const decoGap = () => save.track === 'desert' ? rnd(1.6, 2.4) : rnd(1.2, 2.0);
+const decoGap = () => save.track === 'desert' ? rnd(1.6, 2.4) : save.track === 'coast' ? rnd(1.3, 2.1) : rnd(1.2, 2.0);
 const rockShape = () => Array.from({ length: 7 }, (_, j) => [j, rnd(.65, 1)]);
 function spawnDeco(z) {
   const t = save.track;
@@ -221,6 +235,18 @@ function spawnDeco(z) {
         S.ents.push({ k: 'building', x: side * (1.1 + w / 2 + rnd(0, .9)), z: z2, w, h, d: rnd(.6, 1.1), col: pick(['#6d93b4', '#86aaca', '#587f9f', '#9bb9d2', '#b8a58f']), win, cols, rows });
       } else if (r < .8) S.ents.push({ k: 'tree', x: side * rnd(1.0, 2.0), z: z2, h: rnd(.7, 1.2) });
       else S.ents.push({ k: 'billboard', x: side * rnd(1.0, 1.3), z: z2, h: rnd(.9, 1.3), col: pick(['#e8453c', '#2a7de1', '#f2b81c', '#35b36a']) });
+    } else if (t === 'coast') {
+      if (side < 0) {
+        if (r < .2) S.ents.push({ k: 'palm', x: -rnd(1.25, 1.7), z: z2, h: rnd(1.2, 1.9), lean: rnd(-.1, .2), rot: rnd(0, 6) });
+        else if (r < .5) S.ents.push({ k: 'rock', x: -rnd(1.9, 4), z: z2, w: rnd(.3, .8), h: rnd(.25, .5), d: 0, col: pick(['#5d5a54', '#6b665c', '#756d60']), shape: rockShape() });
+        else if (r < .66) S.ents.push({ k: 'bush', x: -rnd(1.0, 1.3), z: z2, h: rnd(.2, .35) });
+      } else {
+        if (r < .3) { const w = rnd(1.1, 2); S.ents.push({ k: 'wall', x: 1.0 + w / 2 + rnd(0, .35), z: z2, w, h: rnd(.9, 2.2), d: rnd(1.4, 2.2), col: pick(['#d9ae72', '#caa062', '#e0b87e']), top: '#7f9a4a' }); }
+        else if (r < .46) { const w = rnd(1.4, 2.4); S.ents.push({ k: 'wall', x: 2.6 + w / 2 + rnd(0, .8), z: z2, w, h: rnd(2.4, 4), d: rnd(1.6, 2.4), col: pick(['#cfa56a', '#d6ab70']), top: '#7a9448' }); }
+        else if (r < .72) S.ents.push({ k: 'palm', x: rnd(1.05, 2.4), z: z2, h: rnd(1.5, 2.3), lean: rnd(-.12, .12), rot: rnd(0, 6) });
+        else if (r < .9) S.ents.push({ k: 'bush', x: rnd(.95, 1.6), z: z2, h: rnd(.18, .34) });
+        else S.ents.push({ k: 'rock', x: rnd(.95, 1.5), z: z2, w: rnd(.25, .5), h: rnd(.2, .35), d: 0, col: '#b98f60', shape: rockShape() });
+      }
     } else {
       if (r < .52) { const w = rnd(1, 1.9); S.ents.push({ k: 'wall', x: side * (.98 + w / 2 + rnd(0, .12)), z: z2, w, h: rnd(1.1, 2.8), d: rnd(1.4, 2.2), col: pick(['#b5602f', '#a45427', '#c06c36', '#b0683a']) }); }
       else if (r < .64) { const w = rnd(1.2, 2.2); S.ents.push({ k: 'wall', x: side * (2.4 + w / 2 + rnd(0, .6)), z: z2, w, h: rnd(2.6, 4.2), d: rnd(1.6, 2.4), col: pick(['#c5733e', '#b8683a']) }); }
@@ -237,6 +263,9 @@ function spawnPost(z) {
     else if (t === 'city') {
       S.ents.push({ k: 'rail', x: side * .82, z, w: .03, h: .09, d: 3.2, col: '#8a8f9c' });
       if (((S.lampN = (S.lampN || 0) + 1) % 3) === 0) S.ents.push({ k: 'lamp', x: side * .9, z, h: .8 });
+    } else if (t === 'coast') {
+      if (side < 0) { S.ents.push({ k: 'rail', x: -.9, z, w: .03, h: .12, d: 3.3, col: '#b7bcc4' }); S.ents.push({ k: 'post', x: -.9, z, w: .05, h: .15, d: .05, col: '#8d939c' }); }
+      else if (Math.random() < .5) S.ents.push({ k: 'pebble', x: rnd(.88, 1.0), z, w: rnd(.08, .16), h: rnd(.05, .1) });
     } else { S.ents.push({ k: 'pebble', x: side * rnd(.88, 1.0), z, w: rnd(.08, .16), h: rnd(.05, .1) }); if (side === 1 && ((S.poleN = (S.poleN || 0) + 1) % 2) === 0) S.ents.push({ k: 'pole', x: -1.08, z, h: .9 }); }
   }
 }
@@ -375,6 +404,11 @@ function drawRoad(T) {
     quad(a, b, -RW, RW, alt ? T.road : T.roadB);
     quad(a, b, -RW - .1, -RW, alt ? T.rumbleA : T.rumbleB); quad(a, b, RW, RW + .1, alt ? T.rumbleA : T.rumbleB);
     if (alt) { quad(a, b, -.262, -.238, T.line); quad(a, b, .238, .262, T.line); }
+    if (T === TRACKS.coast) {
+      quad(a, b, -60, -1.45, alt ? '#2fb3c8' : '#27a5bd');
+      quad(a, b, -1.5, -1.38, alt ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.6)');
+      if (alt) quad(a, b, -2.3, -2.2, 'rgba(255,255,255,.35)');
+    }
     if (T.slab && z0 > ZN) quad(z0, z0 + .07, -RW, RW, 'rgba(60,40,15,.28)');
   }
 }
@@ -502,7 +536,8 @@ function drawEnt(e, T) {
     case 'wall': {
       const r = box(e.x, e.w, e.h, e.z, e.d, e.col); ctx.fillStyle = 'rgba(0,0,0,.14)';
       for (let i = 1; i < 6; i++) ctx.fillRect(r.a, r.yt + (r.yb - r.yt) * i / 6, r.b - r.a, Math.max(1, (r.yb - r.yt) * .035));
-      ctx.fillStyle = 'rgba(255,230,170,.12)'; ctx.fillRect(r.a, r.yt, (r.b - r.a) * .25, r.yb - r.yt); break;
+      ctx.fillStyle = 'rgba(255,230,170,.12)'; ctx.fillRect(r.a, r.yt, (r.b - r.a) * .25, r.yb - r.yt);
+      if (e.top) { ctx.fillStyle = e.top; ctx.fillRect(r.a, r.yt, r.b - r.a, Math.max(2, (r.yb - r.yt) * .1)); } break;
     }
     case 'bus': {
       const r = box(e.x, e.w, e.h, e.z, e.d, e.col), w = r.b - r.a, h = r.yb - r.yt;
@@ -606,7 +641,7 @@ function buildMenu() {
   for (const id in TRACKS) {
     const T = TRACKS[id], own = save.tracks.includes(id), c = document.createElement('button');
     c.className = 'card' + (save.track === id ? ' sel' : '') + (own ? '' : ' locked');
-    c.innerHTML = `<div class="thumb" style="background:linear-gradient(${T.skyTop},${T.skyBot} 52%,${T.ground} 52%,${T.road})"></div><div class="nm">${T.name}</div><div class="pr ${own ? '' : 'lock'}">${own ? (save.track === id ? 'Choisie' : 'Choisir') : '🪙 ' + T.price}</div>`;
+    c.innerHTML = `<div class="thumb" style="background:linear-gradient(rgba(0,0,0,0) 62%,${T.road}) ,url(assets/bg-${id}.jpg) 50% 55%/cover"></div><div class="nm">${T.name}</div><div class="pr ${own ? '' : 'lock'}">${own ? (save.track === id ? 'Choisie' : 'Choisir') : '🪙 ' + T.price}</div>`;
     c.onclick = () => {
       if (!own) { if (save.coins < T.price) return toast(`Il te manque ${T.price - save.coins} pièces`); save.coins -= T.price; save.tracks.push(id); Sfx.init(); Sfx.buy(); toast(`${T.name} débloquée !`); }
       save.track = id; store(); buildBG(); newRun(true); buildMenu();
