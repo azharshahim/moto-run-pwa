@@ -27,10 +27,16 @@ const TRACKS = {
   desert: { name: 'Canyon désertique', price: 1000, skyTop: '#69aee6', skyBot: '#f8ead2', ground: '#d9a763', groundB: '#cf9c58', road: '#7d7c7a', roadB: '#757471', rumbleA: '#f4f4f4', rumbleB: '#d0d0d0', line: '#f4f4f4', fog: '#f4e5c8', obs: ['rock', 'crate', 'barrier', 'rock'] },
   coast:  { name: 'Route côtière',     price: 1500, skyTop: '#5db4f0', skyBot: '#e8f4fb', ground: '#e2c993', groundB: '#d8bf89', road: '#74767b', roadB: '#6c6e74', rumbleA: '#f5f5f5', rumbleB: '#d2d4d8', line: '#f4f4f4', fog: '#e4f1f7', obs: ['car', 'car', 'truck', 'barrier', 'rock', 'cone'] }
 };
-const PHOTO = { jungle: .41, city: .345, desert: .375, coast: .355 }; // part de la photo (haut) qui sert de fond
-const GEO = { jungle: .425, city: .342, desert: .382, coast: .37 }; // hauteur du point de fuite dans chaque photo
-const photos = {}, gimgs = {}; let gnd = null; const gPad = 170;
-for (const id in PHOTO) { const im = new Image(); im.onload = () => { photos[id] = im; if (save.track === id) { buildBG(); if (mode === 'menu') newRun(true); } }; im.src = `assets/bg-${id}.jpg`; const gi = new Image(); gi.onload = () => { gimgs[id] = gi; if (save.track === id) { buildBG(); if (mode === 'menu') newRun(true); } }; gi.src = `assets/gr-${id}.jpg`; }
+// Décors : une image plein écran par piste (ciel, côtés ET route), sans coupure
+const MODEL = {
+  jungle: { hf: .375, dx: .05, tex: [.42, .55, .70, .72], line: false },
+  city:   { hf: .385, tex: [.33, .80, .45, .96], line: true },
+  desert: { hf: .335, tex: [.56, .78, .80, .96], line: true },
+  coast:  { hf: .335, tex: [.47, .56, .55, .68], line: true }
+};
+const models = {}; let mbg = null, rtex = null; const mPad = 150, TEXL = 4;
+for (const id in MODEL) { const im = new Image(); im.onload = () => { models[id] = im; if (save.track === id) { buildBG(); if (mode === 'menu') newRun(true); } }; im.src = `assets/m-${id}.jpg`; }
+const mdl = () => models[save.track] && MODEL[save.track];
 const OBS = {
   crate:   { w: .34, h: .34, d: .34 },
   barrier: { w: .46, h: .24, d: .10 },
@@ -68,7 +74,7 @@ function resize() {
   const dpr = Math.min(1.5, window.devicePixelRatio || 1);
   W = 540; H = Math.round(W * r.height / r.width);
   cvs.width = Math.round(r.width * dpr); cvs.height = Math.round(r.height * dpr);
-  sc = cvs.width / W; hor = Math.round(H * .30); F = W * 1.15; camH = (H * .83 - hor) / (F / ZP);
+  sc = cvs.width / W;
   buildBG();
 }
 
@@ -89,22 +95,19 @@ function rr(g, x, y, w, h, r) {
 function poly(g, pts, fill) { g.fillStyle = fill; g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.closePath(); g.fill(); }
 
 /* ---------- Décors de fond (pré-rendus) ---------- */
-function buildGround() {
-  gnd = null; const ph = gimgs[save.track]; if (!ph) return;
-  const hh = H - hor + 30, sy = hh / ph.height, sx = Math.max(1.2 * W / ph.width, sy * .8), pw = ph.width * sx, GW = W + 2 * gPad;
-  gnd = document.createElement('canvas'); gnd.width = Math.round(GW * sc); gnd.height = Math.round(hh * sc);
-  const g = gnd.getContext('2d'); g.scale(sc, sc); const x0 = GW / 2 - pw / 2;
-  for (let i = -1; i <= 1; i++) { g.save(); if (i & 1) { g.translate(x0 + (i + 1) * pw, 0); g.scale(-1, 1); } else g.translate(x0 + i * pw, 0); g.drawImage(ph, 0, 0, ph.width, ph.height, 0, 0, pw, hh); g.restore(); }
-}
-function drawGround() {
-  const GW = W + 2 * gPad;
-  for (let y = hor; y < H + 4; y += 4) {
-    const dy = y - hor + 2, z = Math.min(ZF, camH * F / dy), q = Math.max(0, z - ZP), sh = clamp(-camX * F / z + bend * .06 * q * q, -gPad * .95, gPad * .95), sy = (y - hor) * sc, hs = Math.min(4 * sc, gnd.height - sy);
-    if (hs > 0) ctx.drawImage(gnd, 0, sy, gnd.width, hs, -gPad + sh, y, GW, hs / sc + .6);
-  }
+function layout() { hor = Math.round(H * (mdl() ? MODEL[save.track].hf : .30)); F = W * 1.15; camH = (H * .83 - hor) / (F / ZP); }
+function buildModel() {
+  mbg = rtex = null; const im = models[save.track], M = MODEL[save.track]; if (!im) return;
+  const s = Math.max(W / im.width, H / im.height), dw = im.width * s, dh = im.height * s, GW = W + 2 * mPad, x0 = GW / 2 - dw / 2 + (M.dx || 0) * W, y0 = -Math.max(0, Math.min(dh - H, M.hf * dh - hor));
+  mbg = document.createElement('canvas'); mbg.width = Math.round(GW * sc); mbg.height = Math.round(H * sc);
+  const g = mbg.getContext('2d'); g.scale(sc, sc);
+  for (let i = -1; i <= 1; i++) { g.save(); if (i & 1) { g.translate(x0 + (i + 1) * dw, 0); g.scale(-1, 1); } else g.translate(x0 + i * dw, 0); g.drawImage(im, 0, y0, dw, dh); g.restore(); }
+  // texture de route (mipmaps) découpée dans l'image
+  const [a, b, c, d] = M.tex, sx = a * im.width, sw = (c - a) * im.width, sy = b * im.height, sh = (d - b) * im.height;
+  rtex = [256, 128, 64, 32, 16].map(hh => { const k = document.createElement('canvas'); k.width = 128; k.height = hh; const kg = k.getContext('2d'); kg.imageSmoothingQuality = 'high'; kg.drawImage(im, sx, sy, sw, sh, 0, 0, 128, hh); return k; });
 }
 function buildBG() {
-  buildGround();
+  layout(); buildModel(); if (mbg) { bg = null; return; }
   const rand = mulberry(save.track.length * 977 + 13);
   bgW = Math.round(W * 1.5);
   bg = document.createElement('canvas'); bg.width = Math.round(bgW * sc); bg.height = Math.round((hor + 6) * sc);
@@ -116,16 +119,6 @@ function buildBG() {
     g.lineTo(bgW, hh); g.closePath(); g.fill();
   };
   const glow = (x, y, r, c0) => { const q = g.createRadialGradient(x, y, 2, x, y, r); q.addColorStop(0, c0); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, bgW, hh); };
-  const ph = photos[save.track];
-  if (ph) {
-    const sh = ph.width * hh / bgW, sy = Math.max(0, ph.height - sh);
-    g.drawImage(ph, 0, sy, ph.width, Math.min(sh, ph.height), 0, 0, bgW, hh * Math.min(1, ph.height / sh));
-    // fondu haut (se raccorde au ciel) et bas (se raccorde au sol)
-    g.globalCompositeOperation = 'destination-out';
-    const ft = g.createLinearGradient(0, 0, 0, hh * .3); ft.addColorStop(0, 'rgba(0,0,0,1)'); ft.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = ft; g.fillRect(0, 0, bgW, hh * .3);
-    g.globalCompositeOperation = 'source-over';
-    return;
-  }
   if (save.track === 'jungle') {
     glow(bgW * .5, hh * .25, hh * .9, 'rgba(255,250,200,.9)');
     ridge('#6fbf9b', hh * .62, hh * .30, 34); ridge('#3f9a72', hh * .78, hh * .26, 26);
@@ -237,7 +230,7 @@ const decoGap = () => save.track === 'desert' ? rnd(1.6, 2.4) : save.track === '
 const rockShape = () => Array.from({ length: 7 }, (_, j) => [j, rnd(.65, 1)]);
 function spawnDeco(z) {
   const t = save.track;
-  if (photos[t] && gimgs[t]) return; // le décor latéral vient de la photo
+  if (mdl()) return; // le décor vient de l'image plein écran
   for (let i = 0; i < 3; i++) S.ents.push({ k: 'tuft', x: (Math.random() < .5 ? -1 : 1) * rnd(.95, 3), z: z + rnd(-1, 1), h: rnd(.08, .16), col: t === 'jungle' ? '#1f6a2e' : t === 'city' ? '#4d8a3e' : t === 'coast' ? '#8a9a52' : '#9c8a4a' });
   for (const side of [-1, 1]) {
     if (Math.random() < .12) continue;
@@ -281,6 +274,7 @@ function spawnDeco(z) {
 }
 function spawnPost(z) {
   const t = save.track;
+  if (mdl()) return;
   for (const side of [-1, 1]) {
     if (t === 'jungle') { S.ents.push({ k: 'rail', x: side * .84, z, w: .07, h: .16, d: 2.4, col: '#928d77' }); S.ents.push({ k: 'post', x: side * .84, z, w: .12, h: .28, d: .12, col: '#a39d85' }); }
     else if (t === 'city') {
@@ -332,12 +326,12 @@ function update(dt) {
   S.x += (S.tx * LANE - S.x) * (1 - Math.exp(-dt * B.handling));
   S.lean += (clamp((S.tx * LANE - S.x) * 7, -1, 1) - S.lean) * Math.min(1, dt * 12);
   camX += (S.x * .6 - camX) * Math.min(1, dt * 6);
-  bendT += dz * .0035; bend = clamp(Math.sin(bendT) * .8 + Math.sin(bendT * .37 + 1) * .4, -1, 1);
+  bendT += dz * .0035; bend = mdl() ? 0 : clamp(Math.sin(bendT) * .8 + Math.sin(bendT * .37 + 1) * .4, -1, 1);
 
   for (const e of S.ents) e.z -= dz;
   S.nextDeco -= dz; if (S.nextDeco <= 0) { spawnDeco(ZF + 2); S.nextDeco = decoGap(); }
   S.nextPost -= dz; if (S.nextPost <= 0) { spawnPost(ZF + 2); S.nextPost = postGap(); }
-  if (save.track === 'city') { S.nextGantry = (S.nextGantry === undefined ? 20 : S.nextGantry) - dz; if (S.nextGantry <= 0) { S.ents.push({ k: 'gantry', x: 0, z: ZF + 2 }); S.nextGantry = 60; } }
+  if (save.track === 'city' && !mdl()) { S.nextGantry = (S.nextGantry === undefined ? 20 : S.nextGantry) - dz; if (S.nextGantry <= 0) { S.ents.push({ k: 'gantry', x: 0, z: ZF + 2 }); S.nextGantry = 60; } }
   if (mode === 'play' && !S.dead && S.grace <= 0) { S.nextRow -= dz; if (S.nextRow <= 0) spawnRow(); }
 
   // collisions
@@ -377,14 +371,18 @@ function render() {
   ctx.setTransform(sc, 0, 0, sc, 0, 0);
   if (S.shake > 0) ctx.translate(rnd(-1, 1) * S.shake * 9, rnd(-1, 1) * S.shake * 9);
   // ciel
+  const M = mdl();
+  if (M) { ctx.drawImage(mbg, mPad * sc, 0, W * sc, hor * sc, 0, 0, W, hor + 1); drawModelGround(); }
+  else {
   const g = ctx.createLinearGradient(0, 0, 0, hor); g.addColorStop(0, T.skyTop); g.addColorStop(1, T.skyBot);
   ctx.fillStyle = g; ctx.fillRect(-20, -20, W + 40, hor + 22);
   ctx.fillStyle = 'rgba(255,255,255,.8)';
   for (const c of S.clouds) { const cx = ((c.x + S.t * c.v) % (W + 260)) - 130, cy = hor * c.y; [[0, 0, 34], [30, 6, 26], [-30, 8, 24], [8, -12, 24]].forEach(([dx, dy, r]) => { ctx.beginPath(); ctx.ellipse(cx + dx * c.k, cy + dy * c.k, r * c.k, r * c.k * .55, 0, 0, 7); ctx.fill(); }); }
   if (bg) ctx.drawImage(bg, 0, 0, bg.width, bg.height, -(bgW - W) / 2 - camX * 26 + bend * 24, 0, bgW, hor + 6);
+  }
   drawRoad(T);
-  const fg = ctx.createLinearGradient(0, hor - 34, 0, hor + H * .14); fg.addColorStop(0, T.fog + '00'); fg.addColorStop(.25, T.fog + 'ff'); fg.addColorStop(1, T.fog + '00');
-  ctx.fillStyle = fg; ctx.fillRect(-20, hor - 34, W + 40, H * .14 + 34);
+  if (!M) { const fg = ctx.createLinearGradient(0, hor - 34, 0, hor + H * .14); fg.addColorStop(0, T.fog + '00'); fg.addColorStop(.25, T.fog + 'ff'); fg.addColorStop(1, T.fog + '00');
+  ctx.fillStyle = fg; ctx.fillRect(-20, hor - 34, W + 40, H * .14 + 34); }
 
   S.ents.sort((a, b) => b.z - a.z);
   let bikeDone = false;
@@ -417,18 +415,47 @@ function render() {
 function quad(z0, z1, xl, xr, col) {
   ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(PX(xl, z0), PY(z0)); ctx.lineTo(PX(xr, z0), PY(z0)); ctx.lineTo(PX(xr, z1), PY(z1)); ctx.lineTo(PX(xl, z1), PY(z1)); ctx.closePath(); ctx.fill();
 }
-function drawRoad(T) {
+function drawModelGround() {
+  const GW = W + 2 * mPad;
+  for (let y = hor; y < H + 4; y += 4) {
+    const z = Math.min(ZF, camH * F / (y - hor + 2)), sh = clamp(-camX * F / z, -mPad * .95, mPad * .95), sy = (y - hor) * sc + hor * sc, hs = Math.min(4 * sc, mbg.height - sy);
+    if (hs > 0) ctx.drawImage(mbg, 0, sy, mbg.width, hs, -mPad + sh, y, GW, hs / sc + .6);
+  }
+}
+function drawModelRoad() {
+  const M = MODEL[save.track];
+  for (let y = hor + 12; y < H + 3; y += 3) {
+    const z = camH * F / (y - hor + 1.5); if (z > 46) continue;
+    const a = clamp((46 - z) / 30, 0, 1); // fondu vers l'image de fond au loin
+    const pt = camH * F * (1 / z - 1 / (z + TEXL)), lv = pt >= 256 ? 0 : Math.min(4, Math.max(0, Math.floor(Math.log2(256 / (pt * 1.2))))), tx = rtex[lv];
+    let f = ((S.dist + z) / TEXL) % 2; if (f > 1) f = 2 - f;
+    const xl = PX(-RW, z), xr = PX(RW, z);
+    ctx.globalAlpha = a; ctx.drawImage(tx, 0, Math.min(tx.height - 1, f * tx.height), tx.width, 1, xl, y, xr - xl, 3.6);
+  }
+  ctx.globalAlpha = 1;
+  if (!M.line) return;
   const L = 3.5;
-  if (gnd) drawGround(); else { ctx.fillStyle = T.groundB; ctx.fillRect(-20, hor, W + 40, H - hor + 20); }
+  for (let k = Math.floor(S.dist / L); ; k++) {
+    const z0 = k * L - S.dist, z1 = z0 + L; if (z0 > 46) break; if (z1 < ZN) continue;
+    const a = Math.max(z0 - .04, ZN), b = Math.min(z1, 46); if (k & 1) continue;
+    ctx.globalAlpha = clamp((46 - a) / 25, 0, 1) * .92;
+    quad(a, b, -.262, -.238, '#f4f4f4'); quad(a, b, .238, .262, '#f4f4f4');
+  }
+  ctx.globalAlpha = 1;
+}
+function drawRoad(T) {
+  if (mdl()) return drawModelRoad();
+  const L = 3.5;
+  ctx.fillStyle = T.groundB; ctx.fillRect(-20, hor, W + 40, H - hor + 20);
   for (let k = Math.floor(S.dist / L); ; k++) {
     const z0 = k * L - S.dist, z1 = z0 + L; if (z0 > ZF) break; if (z1 < ZN) continue;
     const alt = !(k & 1), a = Math.max(z0 - .04, ZN), b = Math.min(z1, ZF);
-    if (alt && !gnd) { ctx.fillStyle = T.ground; const yb = PY(b), ya = PY(a); ctx.fillRect(-20, yb, W + 40, ya - yb + .6); }
+    if (alt) { ctx.fillStyle = T.ground; const yb = PY(b), ya = PY(a); ctx.fillRect(-20, yb, W + 40, ya - yb + .6); }
     quad(a, b, -RW, RW, alt ? T.road : T.roadB);
     quad(a, b, -RW - .1, -RW, alt ? T.rumbleA : T.rumbleB); quad(a, b, RW, RW + .1, alt ? T.rumbleA : T.rumbleB);
     { const hs = ((k * 73856093) >>> 0) % 97; if (hs < 42) { const w = .35 + (hs % 5) * .2; quad(a, b, hs & 1 ? RW - w : -RW, hs & 1 ? RW : -RW + w, 'rgba(15,25,15,.17)'); } }
     if (alt) { quad(a, b, -.262, -.238, T.line); quad(a, b, .238, .262, T.line); }
-    if (T === TRACKS.coast && !gnd) {
+    if (T === TRACKS.coast) {
       quad(a, b, -60, -1.45, alt ? '#2fb3c8' : '#27a5bd');
       quad(a, b, -1.5, -1.38, alt ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.6)');
       if (alt) quad(a, b, -2.3, -2.2, 'rgba(255,255,255,.35)');
@@ -674,7 +701,7 @@ function buildMenu() {
   for (const id in TRACKS) {
     const T = TRACKS[id], own = save.tracks.includes(id), c = document.createElement('button');
     c.className = 'card' + (save.track === id ? ' sel' : '') + (own ? '' : ' locked');
-    c.innerHTML = `<div class="thumb" style="background:linear-gradient(rgba(0,0,0,0) 62%,${T.road}) ,url(assets/bg-${id}.jpg) 50% 55%/cover"></div><div class="nm">${T.name}</div><div class="pr ${own ? '' : 'lock'}">${own ? (save.track === id ? 'Choisie' : 'Choisir') : '🪙 ' + T.price}</div>`;
+    c.innerHTML = `<div class="thumb" style="background:linear-gradient(rgba(0,0,0,0) 62%,${T.road}) ,url(assets/m-${id}.jpg) 50% 45%/cover"></div><div class="nm">${T.name}</div><div class="pr ${own ? '' : 'lock'}">${own ? (save.track === id ? 'Choisie' : 'Choisir') : '🪙 ' + T.price}</div>`;
     c.onclick = () => {
       if (!own) { if (save.coins < T.price) return toast(`Il te manque ${T.price - save.coins} pièces`); save.coins -= T.price; save.tracks.push(id); Sfx.init(); Sfx.buy(); toast(`${T.name} débloquée !`); }
       save.track = id; store(); buildBG(); newRun(true); buildMenu();
