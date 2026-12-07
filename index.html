@@ -22,13 +22,14 @@
 
     <!-- HUD en course -->
     <div id="hud" hidden>
-      <div class="hud-top">
-        <div class="pill"><small>SCORE</small><b id="hScore">0</b></div>
-        <div class="pill"><small>PIÈCES</small><b id="hCoins">0</b></div>
-        <div class="pill"><small>KM/H</small><b id="hSpeed">0</b></div>
-        <button id="pauseBtn" class="round" aria-label="Pause">❚❚</button>
+      <div class="hud-left">
+        <div class="score"><b id="hScore">0</b></div>
+        <div class="mini"><i>🪙</i><b id="hCoins">0</b></div>
+        <div class="mini"><i>📏</i><b id="hDist">0</b><small>m</small></div>
       </div>
-      <button id="nitroBtn" class="nitro" aria-label="Nitro"><span>NITRO</span></button>
+      <button id="pauseBtn" class="round" aria-label="Pause">❚❚</button>
+      <div id="hint" hidden><div class="arr">⟷</div><p>GLISSE POUR CHANGER DE VOIE</p></div>
+      <button id="nitroBtn" class="nitro" aria-label="Nitro"><span>NITRO</span><small><b id="hSpeed">0</b> km/h</small></button>
     </div>
 
     <!-- Menu -->

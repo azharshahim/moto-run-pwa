@@ -9,15 +9,20 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 /* HUD */
 #hud{position:absolute;inset:0;pointer-events:none;z-index:5}
-.hud-top{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:8px;align-items:stretch}
-.pill{flex:1;background:rgba(4,12,22,.66);border:1px solid var(--line);border-radius:14px;padding:6px 10px;backdrop-filter:blur(6px);display:grid}
-.pill small{font-size:10px;letter-spacing:.12em;color:var(--muted);font-weight:700}
-.pill b{font-size:20px;font-style:italic;line-height:1.1}
-.round{pointer-events:auto;width:48px;border-radius:14px;border:1px solid var(--line);background:rgba(4,12,22,.66);font-size:14px;font-weight:800}
+.hud-left{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;display:grid;gap:6px;justify-items:start}
+.hud-left .score,.hud-left .mini{background:rgba(8,16,26,.7);border:1px solid var(--line);border-radius:12px;padding:5px 12px;backdrop-filter:blur(6px);display:flex;align-items:center;gap:7px}
+.hud-left .score b{font-size:26px;font-style:italic;font-weight:900;color:#ffc933;letter-spacing:.01em;text-shadow:0 2px 6px rgba(0,0,0,.5)}
+.hud-left .mini b{font-size:17px;font-style:italic}.hud-left .mini small{color:var(--muted);font-size:12px;font-weight:700}.hud-left .mini i{font-style:normal;font-size:15px}
+.round{pointer-events:auto;position:absolute;top:max(10px,env(safe-area-inset-top));right:10px;width:50px;height:50px;border-radius:14px;border:1px solid var(--line);background:rgba(8,16,26,.7);font-size:14px;font-weight:800;color:#fff}
+#hint{position:absolute;left:0;right:0;bottom:30%;text-align:center;animation:fade 3.8s forwards;text-shadow:0 2px 8px #000}
+#hint .arr{font-size:54px;font-weight:900;line-height:1;animation:sway 1s infinite alternate}
+#hint p{margin:6px 0 0;font-size:15px;font-weight:900;letter-spacing:.12em}
+@keyframes sway{from{transform:translateX(-26px)}to{transform:translateX(26px)}}
+@keyframes fade{0%,70%{opacity:1}100%{opacity:0}}
 .nitro{pointer-events:auto;position:absolute;right:14px;bottom:max(22px,env(safe-area-inset-bottom));width:84px;height:84px;border-radius:50%;border:0;font-weight:900;font-style:italic;letter-spacing:.04em;color:#fff;
   background:radial-gradient(closest-side,#0b1d2e 78%,transparent 80%),conic-gradient(var(--cyan) calc(var(--p,0)*1%),rgba(255,255,255,.14) 0);
   box-shadow:0 6px 24px rgba(0,0,0,.5);transition:transform .1s}
-.nitro span{display:block;font-size:13px}
+.nitro span{display:block;font-size:13px}.nitro small{display:block;font-size:10px;font-style:normal;font-weight:700;opacity:.85;margin-top:1px}.nitro small b{font-size:12px}
 .nitro.ready{animation:pulse .7s infinite alternate;background:radial-gradient(closest-side,#0e3a55 78%,transparent 80%),conic-gradient(var(--cyan) 100%,var(--cyan) 0);box-shadow:0 0 26px var(--cyan)}
 .nitro.active{background:radial-gradient(closest-side,#7a2a00 78%,transparent 80%),conic-gradient(var(--accent) calc(var(--p,0)*1%),rgba(255,255,255,.14) 0);box-shadow:0 0 30px var(--accent)}
 @keyframes pulse{to{transform:scale(1.08)}}
@@ -38,6 +43,7 @@ h3{margin:8px 2px 0;font-size:12px;letter-spacing:.16em;text-transform:uppercase
 .card{position:relative;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:6px 4px 8px;text-align:center;display:grid;gap:4px;justify-items:center;align-content:start;min-width:0}
 .card.sel{border-color:var(--accent);box-shadow:0 0 0 2px rgba(255,159,28,.25) inset}
 .card .nm{font-weight:800;font-size:12px;line-height:1.15}
+.card .pk{font-size:10px;color:var(--accent);font-weight:700;line-height:1}
 .card .pr{font-size:11px;color:var(--muted);font-weight:700}
 .card .pr.lock{color:#ffd43b}
 .card .thumb{width:100%;aspect-ratio:1/1.05;border-radius:10px;overflow:hidden;position:relative;display:grid;place-items:center}
@@ -65,4 +71,4 @@ h3{margin:8px 2px 0;font-size:12px;letter-spacing:.16em;text-transform:uppercase
 #toast{position:absolute;left:50%;bottom:90px;transform:translate(-50%,20px);z-index:20;background:rgba(0,0,0,.85);border:1px solid var(--line);border-radius:999px;padding:10px 18px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:.25s;white-space:nowrap}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
-@media (max-width:360px){.card .nm{font-size:11px}.pill b{font-size:17px}}
+@media (max-width:360px){.card .nm{font-size:11px}.hud-left .score b{font-size:22px}}

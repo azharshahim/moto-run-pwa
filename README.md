@@ -3,9 +3,9 @@
 Jeu de course infinie à moto en pseudo-3D, installable comme une application (PWA) sur Android, et jouable hors ligne.
 
 ## Contenu
-- 3 pistes : forêt tropicale, ville nocturne, canyon désertique
+- 3 pistes de jour : forêt tropicale (pont de pierre, temples, palmiers), ville (autoroute, bus, camions, cônes), canyon désertique (parois rocheuses, cactus)
 - 3 difficultés : facile, normal, difficile
-- 4 motos à débloquer avec les pièces ramassées (Ruby, Azur, Viper, Solaris), qui n'ont pas toutes la même maniabilité
+- 4 motos à débloquer avec les pièces ramassées : Falcon (sportive rouge), Storm (roadster bleu), Viper (motocross verte n°78), Shadow (cruiser noire, aimant à pièces) ; chacune a sa maniabilité
 - Pistes à débloquer avec les pièces
 - Obstacles variés (caisses, barrières, camions, voitures, rochers), pièces, nitro (se recharge avec les pièces)
 - Sons et musique générés dans le navigateur, vibration au crash
