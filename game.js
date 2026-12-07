@@ -28,8 +28,9 @@ const TRACKS = {
   coast:  { name: 'Route côtière',     price: 1500, skyTop: '#5db4f0', skyBot: '#e8f4fb', ground: '#e2c993', groundB: '#d8bf89', road: '#74767b', roadB: '#6c6e74', rumbleA: '#f5f5f5', rumbleB: '#d2d4d8', line: '#f4f4f4', fog: '#e4f1f7', obs: ['car', 'car', 'truck', 'barrier', 'rock', 'cone'] }
 };
 const PHOTO = { jungle: .41, city: .345, desert: .375, coast: .355 }; // part de la photo (haut) qui sert de fond
-const photos = {};
-for (const id in PHOTO) { const im = new Image(); im.onload = () => { photos[id] = im; if (save.track === id) buildBG(); }; im.src = `assets/bg-${id}.jpg`; }
+const GEO = { jungle: .425, city: .342, desert: .382, coast: .37 }; // hauteur du point de fuite dans chaque photo
+const photos = {}, gimgs = {}; let gnd = null; const gPad = 170;
+for (const id in PHOTO) { const im = new Image(); im.onload = () => { photos[id] = im; if (save.track === id) { buildBG(); if (mode === 'menu') newRun(true); } }; im.src = `assets/bg-${id}.jpg`; const gi = new Image(); gi.onload = () => { gimgs[id] = gi; if (save.track === id) { buildBG(); if (mode === 'menu') newRun(true); } }; gi.src = `assets/gr-${id}.jpg`; }
 const OBS = {
   crate:   { w: .34, h: .34, d: .34 },
   barrier: { w: .46, h: .24, d: .10 },
@@ -88,7 +89,22 @@ function rr(g, x, y, w, h, r) {
 function poly(g, pts, fill) { g.fillStyle = fill; g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.closePath(); g.fill(); }
 
 /* ---------- Décors de fond (pré-rendus) ---------- */
+function buildGround() {
+  gnd = null; const ph = gimgs[save.track]; if (!ph) return;
+  const hh = H - hor + 30, sy = hh / ph.height, sx = Math.max(1.2 * W / ph.width, sy * .8), pw = ph.width * sx, GW = W + 2 * gPad;
+  gnd = document.createElement('canvas'); gnd.width = Math.round(GW * sc); gnd.height = Math.round(hh * sc);
+  const g = gnd.getContext('2d'); g.scale(sc, sc); const x0 = GW / 2 - pw / 2;
+  for (let i = -1; i <= 1; i++) { g.save(); if (i & 1) { g.translate(x0 + (i + 1) * pw, 0); g.scale(-1, 1); } else g.translate(x0 + i * pw, 0); g.drawImage(ph, 0, 0, ph.width, ph.height, 0, 0, pw, hh); g.restore(); }
+}
+function drawGround() {
+  const GW = W + 2 * gPad;
+  for (let y = hor; y < H + 4; y += 4) {
+    const dy = y - hor + 2, z = Math.min(ZF, camH * F / dy), q = Math.max(0, z - ZP), sh = clamp(-camX * F / z + bend * .06 * q * q, -gPad * .95, gPad * .95), sy = (y - hor) * sc, hs = Math.min(4 * sc, gnd.height - sy);
+    if (hs > 0) ctx.drawImage(gnd, 0, sy, gnd.width, hs, -gPad + sh, y, GW, hs / sc + .6);
+  }
+}
 function buildBG() {
+  buildGround();
   const rand = mulberry(save.track.length * 977 + 13);
   bgW = Math.round(W * 1.5);
   bg = document.createElement('canvas'); bg.width = Math.round(bgW * sc); bg.height = Math.round((hor + 6) * sc);
@@ -221,6 +237,7 @@ const decoGap = () => save.track === 'desert' ? rnd(1.6, 2.4) : save.track === '
 const rockShape = () => Array.from({ length: 7 }, (_, j) => [j, rnd(.65, 1)]);
 function spawnDeco(z) {
   const t = save.track;
+  if (photos[t] && gimgs[t]) return; // le décor latéral vient de la photo
   for (let i = 0; i < 3; i++) S.ents.push({ k: 'tuft', x: (Math.random() < .5 ? -1 : 1) * rnd(.95, 3), z: z + rnd(-1, 1), h: rnd(.08, .16), col: t === 'jungle' ? '#1f6a2e' : t === 'city' ? '#4d8a3e' : t === 'coast' ? '#8a9a52' : '#9c8a4a' });
   for (const side of [-1, 1]) {
     if (Math.random() < .12) continue;
@@ -271,7 +288,7 @@ function spawnPost(z) {
       if (((S.lampN = (S.lampN || 0) + 1) % 3) === 0) S.ents.push({ k: 'lamp', x: side * .9, z, h: .8 });
     } else if (t === 'coast') {
       if (side < 0) { S.ents.push({ k: 'rail', x: -.9, z, w: .03, h: .12, d: 3.3, col: '#b7bcc4' }); S.ents.push({ k: 'post', x: -.9, z, w: .05, h: .15, d: .05, col: '#8d939c' }); }
-      else if (Math.random() < .5) S.ents.push({ k: 'pebble', x: rnd(.88, 1.0), z, w: rnd(.08, .16), h: rnd(.05, .1) });
+
     } else { S.ents.push({ k: 'pebble', x: side * rnd(.88, 1.0), z, w: rnd(.08, .16), h: rnd(.05, .1) }); if (side === 1 && ((S.poleN = (S.poleN || 0) + 1) % 2) === 0) S.ents.push({ k: 'pole', x: -1.08, z, h: .9 }); }
   }
 }
@@ -402,16 +419,16 @@ function quad(z0, z1, xl, xr, col) {
 }
 function drawRoad(T) {
   const L = 3.5;
-  ctx.fillStyle = T.groundB; ctx.fillRect(-20, hor, W + 40, H - hor + 20);
+  if (gnd) drawGround(); else { ctx.fillStyle = T.groundB; ctx.fillRect(-20, hor, W + 40, H - hor + 20); }
   for (let k = Math.floor(S.dist / L); ; k++) {
     const z0 = k * L - S.dist, z1 = z0 + L; if (z0 > ZF) break; if (z1 < ZN) continue;
     const alt = !(k & 1), a = Math.max(z0 - .04, ZN), b = Math.min(z1, ZF);
-    if (alt) { ctx.fillStyle = T.ground; const yb = PY(b), ya = PY(a); ctx.fillRect(-20, yb, W + 40, ya - yb + .6); }
+    if (alt && !gnd) { ctx.fillStyle = T.ground; const yb = PY(b), ya = PY(a); ctx.fillRect(-20, yb, W + 40, ya - yb + .6); }
     quad(a, b, -RW, RW, alt ? T.road : T.roadB);
     quad(a, b, -RW - .1, -RW, alt ? T.rumbleA : T.rumbleB); quad(a, b, RW, RW + .1, alt ? T.rumbleA : T.rumbleB);
     { const hs = ((k * 73856093) >>> 0) % 97; if (hs < 42) { const w = .35 + (hs % 5) * .2; quad(a, b, hs & 1 ? RW - w : -RW, hs & 1 ? RW : -RW + w, 'rgba(15,25,15,.17)'); } }
     if (alt) { quad(a, b, -.262, -.238, T.line); quad(a, b, .238, .262, T.line); }
-    if (T === TRACKS.coast) {
+    if (T === TRACKS.coast && !gnd) {
       quad(a, b, -60, -1.45, alt ? '#2fb3c8' : '#27a5bd');
       quad(a, b, -1.5, -1.38, alt ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.6)');
       if (alt) quad(a, b, -2.3, -2.2, 'rgba(255,255,255,.35)');
