@@ -1,0 +1,1 @@
+{"name":"Moto Run","short_name":"Moto Run","description":"Jeu de course infinie à moto avec trois difficultés et plusieurs pistes.","start_url":"./","scope":"./","display":"standalone","orientation":"portrait","background_color":"#06111b","theme_color":"#07131f","icons":[{"src":"assets/moto-run-promo.png","sizes":"any","type":"image/png","purpose":"any maskable"}]}

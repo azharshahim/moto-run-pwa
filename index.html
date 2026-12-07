@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+  <meta name="theme-color" content="#07131f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Moto Run" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="assets/moto-run-promo.png" />
+  <link rel="stylesheet" href="style.css" />
+  <title>Moto Run</title>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div><h1>MOTO <span>RUN</span></h1><p>Réflexes. Vitesse. Survie.</p></div>
+      <button id="installBtn" class="ghost" hidden>Installer</button>
+    </header>
+
+    <section id="menu" class="panel menu">
+      <h2>Choisis ta course</h2>
+      <label>Difficulté
+        <select id="difficulty">
+          <option value="easy">Facile</option>
+          <option value="normal" selected>Normal</option>
+          <option value="hard">Difficile</option>
+        </select>
+      </label>
+      <label>Piste
+        <select id="track">
+          <option value="jungle">Temple tropical</option>
+          <option value="city">Ville nocturne</option>
+          <option value="desert">Canyon désertique</option>
+        </select>
+      </label>
+      <button id="startBtn" class="primary">Démarrer</button>
+      <p class="help">Clavier : ← → ou A/D. Mobile : glisse à gauche ou à droite.</p>
+    </section>
+
+    <section id="gameWrap" class="game-wrap" hidden>
+      <div class="hud">
+        <span>Score <b id="score">0</b></span>
+        <span>Vitesse <b id="speed">1.0x</b></span>
+        <button id="pauseBtn" class="tiny">Pause</button>
+      </div>
+      <canvas id="game" width="900" height="1200" aria-label="Jeu de course à moto"></canvas>
+      <div id="overlay" class="overlay" hidden>
+        <h2 id="overlayTitle">Course terminée</h2>
+        <p id="finalScore"></p>
+        <button id="restartBtn" class="primary">Rejouer</button>
+        <button id="menuBtn" class="ghost">Changer de piste</button>
+      </div>
+    </section>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
