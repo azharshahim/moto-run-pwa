@@ -325,7 +325,7 @@ function update(dt) {
   S.dist += dz;
   S.x += (S.tx * LANE - S.x) * (1 - Math.exp(-dt * B.handling));
   S.lean += (clamp((S.tx * LANE - S.x) * 7, -1, 1) - S.lean) * Math.min(1, dt * 12);
-  camX += (S.x * .6 - camX) * Math.min(1, dt * 6);
+  camX += ((mdl() ? 0 : S.x * .6) - camX) * Math.min(1, dt * 6); // décor photo : caméra fixe, seule la moto se déplace
   bendT += dz * .0035; bend = mdl() ? 0 : clamp(Math.sin(bendT) * .8 + Math.sin(bendT * .37 + 1) * .4, -1, 1);
 
   for (const e of S.ents) e.z -= dz;
@@ -415,13 +415,7 @@ function render() {
 function quad(z0, z1, xl, xr, col) {
   ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(PX(xl, z0), PY(z0)); ctx.lineTo(PX(xr, z0), PY(z0)); ctx.lineTo(PX(xr, z1), PY(z1)); ctx.lineTo(PX(xl, z1), PY(z1)); ctx.closePath(); ctx.fill();
 }
-function drawModelGround() {
-  const GW = W + 2 * mPad;
-  for (let y = hor; y < H + 4; y += 4) {
-    const z = Math.min(ZF, camH * F / (y - hor + 2)), sh = clamp(-camX * F / z, -mPad * .95, mPad * .95), sy = (y - hor) * sc + hor * sc, hs = Math.min(4 * sc, mbg.height - sy);
-    if (hs > 0) ctx.drawImage(mbg, 0, sy, mbg.width, hs, -mPad + sh, y, GW, hs / sc + .6);
-  }
-}
+function drawModelGround() { ctx.drawImage(mbg, mPad * sc, hor * sc, W * sc, mbg.height - hor * sc, 0, hor, W, H - hor); }
 function drawModelRoad() {
   const M = MODEL[save.track];
   for (let y = hor + 12; y < H + 3; y += 3) {

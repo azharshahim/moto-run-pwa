@@ -1,4 +1,4 @@
-const CACHE = 'moto-run-v9';
+const CACHE = 'moto-run-v10';
 const ASSETS = ['./', './index.html', './style.css', './game.js', './manifest.webmanifest',
   './assets/m-jungle.jpg', './assets/m-city.jpg', './assets/m-desert.jpg', './assets/m-coast.jpg', './assets/icon-192.png', './assets/icon-512.png', './assets/icon-maskable-512.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))); });
