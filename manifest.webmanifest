@@ -1,1 +1,18 @@
-{"name":"Moto Run","short_name":"Moto Run","description":"Jeu de course infinie à moto avec trois difficultés et plusieurs pistes.","start_url":"./","scope":"./","display":"standalone","orientation":"portrait","background_color":"#06111b","theme_color":"#07131f","icons":[{"src":"assets/moto-run-promo.png","sizes":"any","type":"image/png","purpose":"any maskable"}]}
+{
+  "name": "Moto Run",
+  "short_name": "Moto Run",
+  "description": "Course infinie à moto : 3 décors, 4 motos à débloquer, nitro.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "portrait",
+  "background_color": "#050b12",
+  "theme_color": "#07131f",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

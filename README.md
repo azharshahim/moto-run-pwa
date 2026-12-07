@@ -1,29 +1,29 @@
-# Moto Run PWA
+# Moto Run
 
-Prototype jouable d'un endless runner à moto, inspiré du principe des jeux de course à trois voies.
+Jeu de course infinie à moto en pseudo-3D, installable comme une application (PWA) sur Android, et jouable hors ligne.
 
-## Fonctionnalités
-- Trois difficultés : facile, normale, difficile
-- Trois pistes : temple tropical, ville nocturne, canyon désertique
-- Accélération progressive, obstacles et bonus
-- Commandes clavier et tactiles
-- Installation PWA et fonctionnement hors ligne après le premier chargement
+## Contenu
+- 3 pistes : forêt tropicale, ville nocturne, canyon désertique
+- 3 difficultés : facile, normal, difficile
+- 4 motos à débloquer avec les pièces ramassées (Ruby, Azur, Viper, Solaris), qui n'ont pas toutes la même maniabilité
+- Pistes à débloquer avec les pièces
+- Obstacles variés (caisses, barrières, camions, voitures, rochers), pièces, nitro (se recharge avec les pièces)
+- Sons et musique générés dans le navigateur, vibration au crash
+- Records et pièces sauvegardés sur l'appareil
+
+## Commandes
+- Mobile : glisser à gauche / droite pour changer de voie, glisser vers le haut ou toucher le bouton NITRO
+- Clavier : ← → (ou A / D), ↑ ou Maj pour le nitro, Espace pour la pause, M pour couper le son
 
 ## Tester en local
-Une PWA doit être servie via HTTPS ou localhost.
-
 ```bash
 python3 -m http.server 8080
 ```
-Puis ouvrir `http://localhost:8080`.
+Puis ouvrir `http://localhost:8080` (une PWA doit être servie en HTTPS ou sur localhost).
 
 ## Publier
-Importer ces fichiers dans un dépôt GitHub, puis activer GitHub Pages dans les paramètres du dépôt.
+Dans les paramètres du dépôt GitHub : Pages, branche `main`, dossier `/ (root)`.
+Ouvrir ensuite l'adresse dans Chrome sur le téléphone, puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».
 
-## Contrôles
-- PC : flèches gauche/droite ou A/D
-- Mobile : glisser à gauche/droite
-- Pause : bouton Pause ou barre Espace
-
-## Note visuelle
-Visual in this file was generated with Microsoft Copilot.
+## Visuel
+`assets/moto-run-promo.png` : affiche générée avec Microsoft Copilot.

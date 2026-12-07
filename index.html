@@ -4,56 +4,79 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
   <meta name="theme-color" content="#07131f" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Moto Run" />
+  <meta name="description" content="Moto Run : course infinie à moto, 3 décors, 4 motos à débloquer, nitro." />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="apple-touch-icon" href="assets/moto-run-promo.png" />
+  <link rel="icon" href="assets/icon-192.png" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
   <link rel="stylesheet" href="style.css" />
   <title>Moto Run</title>
 </head>
 <body>
-  <main class="app">
-    <header>
-      <div><h1>MOTO <span>RUN</span></h1><p>Réflexes. Vitesse. Survie.</p></div>
-      <button id="installBtn" class="ghost" hidden>Installer</button>
-    </header>
+  <div id="stage">
+    <canvas id="game"></canvas>
+    <div class="vignette"></div>
 
-    <section id="menu" class="panel menu">
-      <h2>Choisis ta course</h2>
-      <label>Difficulté
-        <select id="difficulty">
-          <option value="easy">Facile</option>
-          <option value="normal" selected>Normal</option>
-          <option value="hard">Difficile</option>
-        </select>
-      </label>
-      <label>Piste
-        <select id="track">
-          <option value="jungle">Temple tropical</option>
-          <option value="city">Ville nocturne</option>
-          <option value="desert">Canyon désertique</option>
-        </select>
-      </label>
-      <button id="startBtn" class="primary">Démarrer</button>
-      <p class="help">Clavier : ← → ou A/D. Mobile : glisse à gauche ou à droite.</p>
-    </section>
-
-    <section id="gameWrap" class="game-wrap" hidden>
-      <div class="hud">
-        <span>Score <b id="score">0</b></span>
-        <span>Vitesse <b id="speed">1.0x</b></span>
-        <button id="pauseBtn" class="tiny">Pause</button>
+    <!-- HUD en course -->
+    <div id="hud" hidden>
+      <div class="hud-top">
+        <div class="pill"><small>SCORE</small><b id="hScore">0</b></div>
+        <div class="pill"><small>PIÈCES</small><b id="hCoins">0</b></div>
+        <div class="pill"><small>KM/H</small><b id="hSpeed">0</b></div>
+        <button id="pauseBtn" class="round" aria-label="Pause">❚❚</button>
       </div>
-      <canvas id="game" width="900" height="1200" aria-label="Jeu de course à moto"></canvas>
-      <div id="overlay" class="overlay" hidden>
-        <h2 id="overlayTitle">Course terminée</h2>
-        <p id="finalScore"></p>
-        <button id="restartBtn" class="primary">Rejouer</button>
-        <button id="menuBtn" class="ghost">Changer de piste</button>
+      <button id="nitroBtn" class="nitro" aria-label="Nitro"><span>NITRO</span></button>
+    </div>
+
+    <!-- Menu -->
+    <section id="menu">
+      <div class="menu-inner">
+        <header class="logo">
+          <h1>MOTO <span>RUN</span></h1>
+          <p>RIDE FURTHER. GO BEYOND.</p>
+        </header>
+        <div class="bank"><span>🪙 <b id="mCoins">0</b></span><span class="best">Record <b id="mBest">0</b></span><button id="muteBtn" class="mute" aria-label="Son">🔊</button></div>
+
+        <h3>Piste</h3>
+        <div id="tracks" class="cards three"></div>
+
+        <h3>Difficulté</h3>
+        <div id="diffs" class="seg"></div>
+
+        <h3>Garage</h3>
+        <div id="bikes" class="cards four"></div>
+
+        <button id="startBtn" class="primary">DÉMARRER</button>
+        <button id="installBtn" class="ghost" hidden>Installer l'application</button>
+        <p class="help">Glisse à gauche / droite pour changer de voie · glisse vers le haut (ou bouton) pour le NITRO · clavier : ← → et ↑</p>
       </div>
     </section>
-  </main>
+
+    <!-- Pause -->
+    <section id="pause" class="overlay" hidden>
+      <h2>Pause</h2>
+      <button id="resumeBtn" class="primary">Reprendre</button>
+      <button id="quitBtn" class="ghost">Menu</button>
+    </section>
+
+    <!-- Fin de course -->
+    <section id="over" class="overlay" hidden>
+      <h2 id="overTitle">Course terminée</h2>
+      <div class="stats">
+        <div><small>SCORE</small><b id="oScore">0</b></div>
+        <div><small>PIÈCES</small><b id="oCoins">0</b></div>
+        <div><small>RECORD</small><b id="oBest">0</b></div>
+      </div>
+      <p id="oNew" class="newrec" hidden>🏆 Nouveau record !</p>
+      <button id="againBtn" class="primary">Rejouer</button>
+      <button id="menuBtn" class="ghost">Menu / Garage</button>
+    </section>
+
+    <div id="toast"></div>
+  </div>
   <script src="game.js"></script>
 </body>
 </html>
